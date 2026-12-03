@@ -87,7 +87,7 @@ TCAMIL/DMIN.py
 to train and evaluate the TCAMIL model. The hierarchical MIL model is implemented in:
 
 ```text
-TCAMIL/models/hdmil.py
+TCAMIL/models/hmil.py
 ```
 
 Before running this stage, users need to prepare the local clustering outputs, WSI-level feature files, label file, and cross-validation split files. The main parameters include:
