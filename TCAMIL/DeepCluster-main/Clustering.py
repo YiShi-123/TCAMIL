@@ -30,7 +30,7 @@ from Config import Config
 
 
 def calc_num_clusters(n_samples):
-    return math.ceil(0.1 * math.sqrt(n_samples))
+    return math.ceil(0.25 * math.sqrt(n_samples))
 
 
 def _pbar(desc, total=1, unit="step"):
