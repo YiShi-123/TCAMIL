@@ -9,6 +9,12 @@ description = "Two-stage Cluster-aware Aligned Multiple Instance Learning"
 requires-python = ">=3.11"
 dynamic = ["dependencies"]
 
+[project.optional-dependencies]
+cluster = ["torchvision==0.25.0", "seaborn==0.13.2"]
+
+[tool.setuptools.package-data]
+"TCAMIL.Cluster" = ["LICENSE.md", "NOTICE.md", "README.md", "UPSTREAM_README.md", "environment_legacy.yml"]
+
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}
 

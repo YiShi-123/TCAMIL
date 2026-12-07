@@ -72,6 +72,8 @@ python -m TCAMIL.local_clustering \
   --morph_dim 512 --pca_dim 256 --seed 42
 ```
 
+The equivalent shorter entry point is `python -m TCAMIL.Cluster` with the same arguments. Both call the retained kernel in `TCAMIL/Cluster/Clustering.py`. The optional original tile-based workflow, with its data-loading, sampling, plotting, logging and parallel-processing modules, is described in [Cluster/README.md](TCAMIL/Cluster/README.md).
+
 Repeat for SurGen, independently per WSI. Local clustering uses within-slide standardization, PCA and the supplied anchor-based spectral algorithm (`ceil(0.25 * sqrt(N))` clusters for the normal-size branch). The original small-slide fallback uses one cluster when `N <= pca_dim`. Local prototype means are calculated later in the original morphology feature space, not in slide-specific PCA coordinates.
 
 ### 2. Training and internal evaluation
@@ -168,7 +170,8 @@ TCAMIL/
   DMIN.py                  # original MIL training conventions
   models/hmil.py           # original hierarchical model + optional patch weights
   data.py                  # strict label, split, H5, coordinate contracts
-  local_clustering.py      # local anchor-spectral clustering
+  local_clustering.py      # validated CSV local-clustering CLI
+  Cluster/                 # retained original clustering kernel and tile workflow
   clustering_pipeline.py   # train-only global landmark-spectral alignment
   extract_features.py      # optional exact-encoder adapter
   make_splits.py           # new-data split generator
@@ -177,4 +180,4 @@ TCAMIL/
   visualize.py             # spatial maps and representative tiles
 ```
 
-See `docs/REPRODUCIBILITY.md` for release limitations, historical checkpoint migration and author checklist. The third-party DeepCluster attribution and original license are under `third_party/DeepCluster`. The repository-level license for the authors' own code requires author approval before public distribution. This research implementation is not a clinically validated diagnostic device.
+See `docs/REPRODUCIBILITY.md` for release limitations, historical checkpoint migration and author checklist. The reused framework is integrated in `TCAMIL/Cluster/`, with original license and attribution in `TCAMIL/Cluster/LICENSE.md` and `TCAMIL/Cluster/NOTICE.md`. TCAMIL uses its own morphology organisation and hierarchical aggregation, not the original framework’s clustering algorithm. The repository-level license for the authors' own code requires author approval before public distribution. This research implementation is not a clinically validated diagnostic device.
