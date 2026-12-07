@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you use this implementation, please cite the associated paper."
+title: "TCAMIL: Two-stage Cluster-aware Aligned Multiple Instance Learning"
+type: software
+authors:
+  - family-names: Li
+    given-names: Zirong
+  - family-names: Shi
+    given-names: Yi
+  - family-names: Yang
+    given-names: Nan
+  - family-names: Yang
+    given-names: Jiacheng
+  - family-names: Liu
+    given-names: Fenglei
+  - family-names: He
+    given-names: Jiangping
+repository-code: "https://github.com/YiShi-123/TCAMIL"
+preferred-citation:
+  type: article
+  title: "Morphological phenotype organisation across whole-slide images for KRAS mutation prediction in colorectal cancer"
+  authors:
+    - family-names: Li
+      given-names: Zirong
+    - family-names: Shi
+      given-names: Yi
+    - family-names: Yang
+      given-names: Nan
+    - family-names: Yang
+      given-names: Jiacheng
+    - family-names: Liu
+      given-names: Fenglei
+    - family-names: He
+      given-names: Jiangping
+  journal: "Computer Methods and Programs in Biomedicine"
+  year: 2027
+  volume: 289
+  doi: "10.1016/j.cmpb.2026.109716"
+  article-number: "109716"
