@@ -66,7 +66,7 @@ data/
 Skip this step if the original morphology features and local cluster assignments are already available. Otherwise:
 
 ```bash
-python -m TCAMIL.local_clustering \
+python -m TCAMIL.Cluster.local_clustering \
   --feature_root data/gansu/morphology \
   --output_root data/gansu/local \
   --morph_dim 512 --pca_dim 256 --seed 42
@@ -76,13 +76,13 @@ The equivalent shorter entry point is `python -m TCAMIL.Cluster` with the same a
 
 Repeat for SurGen, independently per WSI. Local clustering uses within-slide standardization, PCA and the supplied anchor-based spectral algorithm (`ceil(0.25 * sqrt(N))` clusters for the normal-size branch). The original small-slide fallback uses one cluster when `N <= pca_dim`. Local prototype means are calculated later in the original morphology feature space, not in slide-specific PCA coordinates.
 
-### 2. Training and internal evaluation
+### 2. Training and validation
 
-Use the original split files to reproduce the published 8:1:1 rotation. For a new dataset only, `python -m TCAMIL.make_splits --label_csv ... --output_dir ... --folds 10 --seed 1` creates new stratified, mutually exclusive folds. These are not the original published partitions.
+Use the original split files to reproduce the published 8:1:1 rotation. For a new dataset only, `python -m TCAMIL.utils.splits --label_csv ... --output_dir ... --folds 10 --seed 1` creates new stratified, mutually exclusive folds. These are not the original published partitions.
 
 ```bash
-python -m TCAMIL.baseline \
-  --phase train --all_folds --fold 10 \
+python train.py \
+  --all_folds --fold 10 \
   --cluster_root data/gansu/local \
   --feature_dir data/gansu/prediction \
   --label_csv data/gansu/labels.csv --split_dir data/gansu/splits \
@@ -96,20 +96,30 @@ python -m TCAMIL.baseline \
 
 For a single fold, replace `--all_folds` with `--k 0` (or another fold index). Training fails if the output fold directory already exists rather than silently mixing experiments. The paper describes 30% phenotype-wise stochastic tile retention during training; the supplied historical source instead caps each phenotype at 300 tiles. To run the latter explicitly, replace the two sampling flags with `--sampling legacy_cap --max_patches_per_cluster 300`. The underlying MIL parameters and attention computation are unchanged. Do not describe the two settings as numerically interchangeable.
 
-The scaler, global PCA, landmarks, spectral basis and global K-means are fitted only on training patients, then frozen to assign validation and test prototypes. The checkpoint with maximum validation AUC is selected (50 epochs, no early stopping by default). Final internal metrics are calculated on the held-out test patients, using all valid tiles. Ten-fold means and sample standard deviations are written separately; these are fold-level summaries, not probability ensembles.
+The scaler, global PCA, landmarks, spectral basis and global K-means are fitted only on training patients, then frozen to assign validation and test prototypes. The checkpoint with maximum validation AUC is selected (50 epochs, no early stopping by default). The training command writes validation results and the best checkpoint only. It fits alignment on training prototypes and prepares frozen coordinate maps for all three splits; it does not load test bags or calculate test predictions. Evaluation of the held-out test patients is a separate command. Ten-fold means and sample standard deviations are written separately; these are fold-level summaries, not probability ensembles.
 
-Independent repeat evaluation using saved checkpoint and vocabulary (no refit):
+Repeat validation of saved checkpoints (optional, no refit):
 
 ```bash
-python -m TCAMIL.baseline --phase test --all_folds \
+python validate.py --all_folds \
   --feature_dir data/gansu/prediction --label_csv data/gansu/labels.csv \
   --split_dir data/gansu/splits --output_dir runs/gansu
 ```
 
-### 3. Frozen external evaluation
+### 3. Held-out internal test
+
+Run after training. Evaluation uses all valid tiles and the saved fold-specific alignment and checkpoint; no training or model selection occurs:
 
 ```bash
-python -m TCAMIL.baseline --phase external --all_folds \
+python test.py --all_folds \
+  --feature_dir data/gansu/prediction --label_csv data/gansu/labels.csv \
+  --split_dir data/gansu/splits --output_dir runs/gansu
+```
+
+### 4. Frozen external evaluation
+
+```bash
+python external_test.py --all_folds \
   --cluster_root data/surgen/local --feature_dir data/surgen/prediction \
   --label_csv data/surgen/labels.csv --output_dir runs/gansu \
   --external_output runs/surgen
@@ -117,10 +127,10 @@ python -m TCAMIL.baseline --phase external --all_folds \
 
 Every validation-selected Gansu fold model is applied separately to the same external cohort. The source vocabulary is loaded and used only for transformation and prediction; no source/target alignment refitting, target fine-tuning, or threshold optimisation is performed. All predictions and metrics are saved for each source fold. The caller is responsible for ensuring the external patients were never used in development.
 
-### 4. Attention and phenotype interpretation
+### 5. Attention and phenotype interpretation
 
 ```bash
-python -m TCAMIL.attention --run_dir runs/gansu --k 9 \
+python -m TCAMIL.analysis.attention_analysis --run_dir runs/gansu --k 9 \
   --scope all --label_csv data/gansu/labels.csv --split_dir data/gansu/splits \
   --feature_dir data/gansu/prediction --output_dir runs/attention_fold9
 ```
@@ -128,7 +138,7 @@ python -m TCAMIL.attention --run_dir runs/gansu --k 9 \
 Use `--scope test` for held-out-only attention; `--scope all` describes the representative fold's full-cohort phenotype space and includes training/validation patients. The raw tile weight is the product of intra- and inter-phenotype attention. Display normalization uses the recovered historical `log1p(N*w)`, 2nd/98th percentile clipping, min-max normalization and exponent 0.15; the high-attention threshold defaults to 0.833. The exported table separately reports high-attention counts, share of all high-attention tiles, within-phenotype high-attention rate, and enrichment. These are model-attention summaries, not patch-level KRAS labels.
 
 ```bash
-python -m TCAMIL.crossfold_ot --run_dir runs/gansu \
+python -m TCAMIL.analysis.crossfold_ot --run_dir runs/gansu \
   --output_dir runs/ot --folds 10 --num_clusters 14 --pca_dim 32
 ```
 
@@ -137,7 +147,7 @@ The post-hoc OT implementation uses training-patch-weighted original-space pheno
 Optional spatial visualization:
 
 ```bash
-python -m TCAMIL.visualize \
+python -m TCAMIL.analysis.visualize \
   --attention_csv runs/attention_fold9/patch_attention.csv \
   --slide_id SLIDE_001 --tile_size_level0 512 \
   --wsi /path/to/SLIDE_001.svs --patch_dir /path/to/SLIDE_001 \
@@ -145,6 +155,8 @@ python -m TCAMIL.visualize \
 ```
 
 `512` is an example for a 256-pixel 20× tile extracted from a 40× WSI. Supply the actual tile footprint in level-0 pixels; otherwise maps will be misplaced.
+
+The four root scripts are also available as `python -m TCAMIL.train`, `python -m TCAMIL.validate`, `python -m TCAMIL.test`, and `python -m TCAMIL.external_test`. These replace the earlier `--phase` CLI.
 
 ## Output files
 
@@ -158,6 +170,7 @@ python -m TCAMIL.visualize \
 | `fold-*/alignment/train_local_prototypes.{npy,csv}` | Original-space prototypes and metadata for post-hoc OT |
 | `fold-*/best_val_auc.pth` | Validation-selected checkpoint with model configuration and alignment fingerprint |
 | `fold-*/epoch_history.csv` | Training loss and validation metrics |
+| `fold-*/metrics.json` | Training result (best epoch and validation metrics only) |
 | `fold-*/{val,test,external}_predictions.csv` | Patient/slide predictions for the specified evaluation |
 | `*_fold_metrics.csv`, `*_summary.csv` | Cross-fold results and mean/std/count |
 | `patch_attention.csv`, `phenotype_attention.csv` | Fold-specific attention and enrichment analysis |
@@ -165,19 +178,33 @@ python -m TCAMIL.visualize \
 ## Repository structure
 
 ```text
-TCAMIL/
-  baseline.py              # training and internal/external evaluation CLI
-  DMIN.py                  # original MIL training conventions
-  models/hmil.py           # original hierarchical model + optional patch weights
-  data.py                  # strict label, split, H5, coordinate contracts
-  local_clustering.py      # validated CSV local-clustering CLI
-  Cluster/                 # retained original clustering kernel and tile workflow
-  clustering_pipeline.py   # train-only global landmark-spectral alignment
-  extract_features.py      # optional exact-encoder adapter
-  make_splits.py           # new-data split generator
-  attention.py             # hierarchical attention export
-  crossfold_ot.py          # post-hoc exact OT correspondence
-  visualize.py             # spatial maps and representative tiles
+TCAMIL/                        # repository root
+  train.py                     # training + per-epoch validation
+  validate.py                  # saved-checkpoint validation
+  test.py                      # held-out internal test
+  external_test.py             # frozen independent external evaluation
+  TCAMIL/                      # importable package
+    Cluster/                   # original local clustering framework and license
+      local_clustering.py      # feature-based local clustering CLI
+      global_alignment.py      # training-only global landmark-spectral alignment
+      extract_features.py      # exact-encoder adapter
+    models/tcamil.py           # TCAMIL architecture and gated attention
+    datasets/wsi_dataset.py    # WSI bags
+    utils/
+      trainer.py               # training and checkpoint selection
+      metrics.py               # metrics and evaluation
+      data.py                  # input contracts and coordinates
+      splits.py                # new-data split generator
+      seed.py                  # random seed setup
+      experiment.py            # shared experiment orchestration
+    analysis/
+      attention_analysis.py    # hierarchical attention export
+      crossfold_ot.py          # exact OT correspondence
+      visualize.py             # spatial maps and representative tiles
+    clustering_pipeline.py    # old LSC pickle import path only
+  docs/                        # data format and reproducibility
+  tests/                       # synthetic CPU regression tests
+  examples/                    # example input schemas
 ```
 
-See `docs/REPRODUCIBILITY.md` for release limitations, historical checkpoint migration and author checklist. The reused framework is integrated in `TCAMIL/Cluster/`, with original license and attribution in `TCAMIL/Cluster/LICENSE.md` and `TCAMIL/Cluster/NOTICE.md`. TCAMIL uses its own morphology organisation and hierarchical aggregation, not the original framework’s clustering algorithm. The repository-level license for the authors' own code requires author approval before public distribution. This research implementation is not a clinically validated diagnostic device.
+See [REORGANIZATION.md](docs/REORGANIZATION.md) for the directory migration and regression tests, and [REPRODUCIBILITY.md](docs/REPRODUCIBILITY.md) for release limitations, historical checkpoint migration and author checklist. The reused framework is integrated in `TCAMIL/Cluster/`, with original license and attribution in `TCAMIL/Cluster/LICENSE.md` and `TCAMIL/Cluster/NOTICE.md`. TCAMIL uses the supplied authors’ morphology-organisation and hierarchical aggregation method within the reused engineering framework. The upstream license and attribution are retained. The repository-level license for the authors' own code requires author approval before public distribution. This research implementation is not a clinically validated diagnostic device.

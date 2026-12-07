@@ -46,7 +46,7 @@ To extract features, either export your exact frozen encoder to TorchScript with
 Example command syntax (replace the mean/std values with the actual encoder configuration; values below are shell variables, not inferred parameters):
 
 ```bash
-python -m TCAMIL.extract_features \
+python -m TCAMIL.Cluster.extract_features \
   --patch_root data/gansu/tiles \
   --output_root data/gansu/morphology \
   --encoder weights/ae_crc_encoder.ts \
@@ -55,7 +55,7 @@ python -m TCAMIL.extract_features \
   --std $AE_STD_R $AE_STD_G $AE_STD_B \
   --interpolation "$AE_INTERPOLATION"
 
-python -m TCAMIL.extract_features \
+python -m TCAMIL.Cluster.extract_features \
   --patch_root data/gansu/tiles \
   --output_root data/gansu/prediction \
   --encoder weights/uni2h_encoder.ts \

@@ -1,3 +1,11 @@
+## 0.1.1 — repository and entry-point reorganisation
+
+- Rename the model class to `TCAMIL` and trainer to `TCAMILTrainer`; preserve state-dict names and numerical operations.
+- Separate training with validation-AUC checkpoint selection, standalone validation, held-out internal testing and frozen external evaluation.
+- Move alignment and feature tools to `Cluster/`, WSI bags to `datasets/`, experiment utilities to `utils/`, and post-hoc tools to `analysis/`.
+- Keep a compatibility alias for trusted old `LSCModel` pickles. Preserve dependencies and third-party attribution.
+- Training produces validation predictions only; run `test.py` separately. Frozen validation/test coordinate maps are still prepared using the training-only alignment.
+
 ## Cluster integration
 
 - Restore the supplied public clustering framework under `TCAMIL/Cluster/`, keeping its numerical kernel and local-cluster count rule intact.

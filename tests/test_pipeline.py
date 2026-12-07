@@ -6,10 +6,14 @@ import pandas as pd
 import h5py
 import torch
 from PIL import Image
-from TCAMIL import baseline, local_clustering, make_splits, attention, crossfold_ot, extract_features, visualize
-from TCAMIL.data import labels, splits, match_coords, sha256
-from TCAMIL.models.hmil import HierarchicalMILModel
-from TCAMIL.DMIN import load_model
+from TCAMIL import train, validate, test, external_test
+from TCAMIL.Cluster import local_clustering, extract_features
+from TCAMIL.utils import splits as make_splits
+from TCAMIL.analysis import attention_analysis as attention, crossfold_ot, visualize
+from TCAMIL.utils import experiment
+from TCAMIL.utils.data import labels, splits, match_coords, sha256
+from TCAMIL.models.tcamil import TCAMIL
+from TCAMIL.utils.trainer import load_model
 
 
 def synthetic(root,n,seed=1):
@@ -29,7 +33,7 @@ class TestTCAMIL(unittest.TestCase):
     def setUpClass(cls): torch.set_num_threads(1)
     def test_attention_equivalence(self):
         torch.manual_seed(1)
-        model=HierarchicalMILModel(I=16,num_clusters=3,slide_dropout=.3,patch_fraction=.3).eval()
+        model=TCAMIL(I=16,num_clusters=3,slide_dropout=.3,patch_fraction=.3).eval()
         x=torch.randn(1,18,16); c=torch.arange(18)[None]%3
         with torch.no_grad():
             a=model(x,c); b,info=model(x,c,return_attn=True)
@@ -65,10 +69,15 @@ class TestTCAMIL(unittest.TestCase):
             root=Path(td); src=root/'source'; ext=root/'external'; synthetic(src,12); synthetic(ext,4,2)
             make_splits.main(['--label_csv',str(src/'labels.csv'),'--output_dir',str(src/'splits'),'--folds','3'])
             args=['--feature_dir',str(src/'h5'),'--label_csv',str(src/'labels.csv'),'--split_dir',str(src/'splits'),'--cluster_root',str(src/'local'),'--output_dir',str(root/'run'),'--fold','3','--device','cpu','--all_folds','--n_epochs','1','--feature_dim','16','--morph_dim','12','--num_clusters','2','--global_pca_dim','4','--p_landmarks','6']
-            baseline.main(args)
+            train.main(args)
+            self.assertFalse((root/'run/fold-0/test_predictions.csv').exists())
+            self.assertFalse((root/'run/fold-0/test_metrics.json').exists())
+            eval_args=['--feature_dir',str(src/'h5'),'--label_csv',str(src/'labels.csv'),'--split_dir',str(src/'splits'),'--output_dir',str(root/'run'),'--fold','3','--device','cpu','--all_folds']
+            validate.main(eval_args)
+            test.main(eval_args)
             fold=root/'run/fold-0'; ck=fold/'best_val_auc.pth'; model,meta=load_model(ck,'cpu'); orig=sha256(fold/'alignment/global_cluster_model_train_only.pkl'); self.assertEqual(meta['fold'],0)
-            before=pd.read_csv(fold/'test_predictions.csv'); baseline.main(args+['--phase','test']); after=pd.read_csv(fold/'test_predictions.csv'); pd.testing.assert_frame_equal(before,after)
-            baseline.main(['--phase','external','--feature_dir',str(ext/'h5'),'--label_csv',str(ext/'labels.csv'),'--cluster_root',str(ext/'local'),'--output_dir',str(root/'run'),'--external_output',str(root/'eval'),'--fold','3','--all_folds','--device','cpu'])
+            before=pd.read_csv(fold/'test_predictions.csv'); test.main(eval_args); after=pd.read_csv(fold/'test_predictions.csv'); pd.testing.assert_frame_equal(before,after)
+            external_test.main(['--feature_dir',str(ext/'h5'),'--label_csv',str(ext/'labels.csv'),'--cluster_root',str(ext/'local'),'--output_dir',str(root/'run'),'--external_output',str(root/'eval'),'--fold','3','--all_folds','--device','cpu'])
             self.assertEqual(orig,sha256(fold/'alignment/global_cluster_model_train_only.pkl'))
             attention.main(['--run_dir',str(root/'run'),'--k','0','--label_csv',str(src/'labels.csv'),'--split_dir',str(src/'splits'),'--feature_dir',str(src/'h5'),'--output_dir',str(root/'attention'),'--device','cpu'])
             att=pd.read_csv(root/'attention/patch_attention.csv'); np.testing.assert_allclose(att.groupby('slide_id').raw_attention.sum(),1.,atol=1e-5)
@@ -79,6 +88,6 @@ class TestTCAMIL(unittest.TestCase):
             bad=pd.DataFrame({'train':['case-000'],'val':['case-000'],'test':['case-001']}); bad.to_csv(root/'bad.csv',index=False)
             with self.assertRaises(ValueError): splits(root/'bad.csv',labels(src/'labels.csv'))
             with open(fold/'alignment/coord_to_global_cluster_test.pkl','ab') as f: f.write(b'tampered')
-            with self.assertRaises(ValueError): baseline.verify_alignment(fold,meta)
+            with self.assertRaises(ValueError): experiment.verify_alignment(fold,meta)
 
 if __name__=='__main__': unittest.main()

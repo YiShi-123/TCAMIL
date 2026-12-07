@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from TCAMIL import local_clustering
+from TCAMIL.Cluster import local_clustering
 from TCAMIL.Cluster import Clustering
 
 

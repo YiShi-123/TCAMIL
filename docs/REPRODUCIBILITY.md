@@ -64,3 +64,7 @@ The original public TCAMIL framework is included as `TCAMIL/Cluster/`. The valid
 ### Cluster integration verification
 
 The six CPU tests in `tests/` passed in the release environment. The additional tests verify the shared local numerical kernel, the historical one-cluster fallback, the restored tile-based workflow using a temporary synthetic encoder, identical local assignments from both CPU routes on the same 64-tile feature CSV, and creation of the original plots, grouped images, samples and CSV summary. The test encoder is not a substitute for AE_CRC. The five original local numerical functions (`calc_num_clusters`, `_anchor_spectral_clustering`, `perform_pca`, `perform_kmeans`, and `perform_pca_visualization`) were checked for AST equality against the uploaded public archive; the previous release's ten core training, alignment, model, data, analysis and feature adapter source files were checked for byte equality. Actual-cohort reproducibility and CUDA/RAPIDS multi-GPU behavior remain unverified here. The original paper-versus-legacy training sampling discrepancy remains unchanged and is documented above.
+
+## 0.1.1 reorganisation verification
+
+See [REORGANIZATION.md](REORGANIZATION.md) for the new entry points and exact synthetic old/new regression checks. The numerical routines and dependency environment are unchanged.
