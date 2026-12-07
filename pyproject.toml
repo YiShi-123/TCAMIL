@@ -4,16 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tcamil"
-version = "0.1.1"
+version = "0.1.2"
 description = "Two-stage Cluster-aware Aligned Multiple Instance Learning"
 requires-python = ">=3.11"
 dynamic = ["dependencies"]
-
-[project.scripts]
-tcamil-train = "TCAMIL.train:main"
-tcamil-validate = "TCAMIL.validate:main"
-tcamil-test = "TCAMIL.test:main"
-tcamil-external-test = "TCAMIL.external_test:main"
 
 [project.optional-dependencies]
 cluster = ["torchvision==0.25.0", "seaborn==0.13.2"]

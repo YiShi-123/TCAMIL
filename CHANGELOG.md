@@ -1,3 +1,10 @@
+## 0.1.2 — simpler public entry points
+
+- Keep four root scripts with direct train, validation, internal test and external test logic.
+- Remove the duplicated package scripts, two Cluster launch aliases and console-script aliases.
+- Centralize data paths and experiment settings in `TCAMIL/config.py`. Default: all ten folds; optional CLI overrides remain.
+- Preserve the numerical implementation, artifact checks, existing checkpoint formats and license notices.
+
 ## 0.1.1 — repository and entry-point reorganisation
 
 - Rename the model class to `TCAMIL` and trainer to `TCAMILTrainer`; preserve state-dict names and numerical operations.
