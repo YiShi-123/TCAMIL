@@ -1,0 +1,39 @@
+# Legacy optional CUDA environment from the bundled DeepCluster component.
+# For the TCAMIL CPU/core setup, follow the repository-level README.md.
+name: DeepCluster++
+channels:
+  - rapidsai
+  - nvidia
+  - conda-forge
+  - pytorch
+  - defaults
+
+dependencies:
+  # Python version
+  - python=3.10
+  
+  # Development tools
+  - pip
+  
+  # RAPIDS AI packages (GPU acceleration)
+  # Original optional RAPIDS pins; not a claim about the latest release.
+  - cuml=24.02
+  - cupy  # GPU array library
+  - cudatoolkit=11.8  # CUDA toolkit
+  
+  # PyTorch (compatible with CUDA 11.8)
+  - pytorch::pytorch=2.0.1
+  - pytorch::torchvision=0.15.2
+  - pytorch::torchaudio=2.0.2
+  
+  # Scientific computing
+  - numpy<2
+  - pandas
+  - matplotlib
+  - seaborn
+  - scikit-learn
+  - scipy
+  - pillow
+  - tqdm
+  - h5py
+  - timm
