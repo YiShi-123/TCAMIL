@@ -16,10 +16,7 @@ The existing directory layout and model implementation are retained.
 | --- | --- |
 | `TCAMIL/DeepCluster-main/` | Adapted local feature-extraction and within-slide clustering framework |
 | `TCAMIL/DeepCluster-main/run_clustering.py` | Local-clustering entry point |
-| `TCAMIL/DeepCluster-main/Encoders/` | Restored upstream AE_CRC architecture and adapter |
-| `TCAMIL/clustering_pipeline.py` | Training-fold global vocabulary and frozen validation/test assignments |
 | `TCAMIL/run_tcamil.py` | Entry point for one-fold training or held-out evaluation |
-| `TCAMIL/tcamil_runner.py` | H5 data loading, training, checkpoint selection and metrics |
 | `TCAMIL/models/tcamil.py` | Phenotype embedding and two-level gated attention |
 
 **This package does not contain every component used in the paper.** The AE_CRC architecture and adapter have been restored from the upstream source cited below. The AE_CRC pretrained checkpoint, UNI2-h feature-export pipeline, WSI tiling code, independent external-cohort evaluation script, and attention/cross-fold OT analysis scripts are not bundled. Private images, patient labels, original split files and trained TCAMIL checkpoints are also not included.
