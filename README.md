@@ -184,16 +184,6 @@ Cache reuse requires matching clustering settings and recorded input files. An i
 
 Legacy clustering caches without the recorded configuration/input metadata are rejected. Legacy model state dictionaries remain loadable, but their pairing with phenotype maps cannot be verified automatically. Newly saved checkpoints record their model settings and coordinate-map hashes.
 
-## Implementation and reproduction notes
-
-- **Sampling:** the supplied model retains at most 300 tiles per phenotype during training by default (`--max_patches_per_cluster 300`). The runner disables this cap for validation and testing, which use all loaded tiles. The paper describes 30% phenotype-wise training sampling; that is a different rule and is not implemented by this fixed cap.
-- **Seeds:** the supplied global-clustering/training entry defaults to `--seed 0`; the local PCA/spectral routines use 42. The paper reports seed 1. Retain and report the actual settings used for each run. Changing the training seed alone does not reproduce a different sampling rule or recover historical features and splits.
-- **Model:** the default uses phenotype embeddings and intra-/inter-phenotype gated attention. Legacy histogram/ID-dropout arguments have no implementation in the supplied model; unsupported settings are rejected instead of silently ignored. Legacy output-directory tokens are retained for compatibility.
-- **Fold identity:** a fold-specific checkpoint must use its corresponding global phenotype vocabulary. Raw IDs such as `G3` in different folds need not represent the same morphology. Cross-fold correspondence requires separate analysis.
-- **Evaluation scope:** `--phase test` evaluates the internal test column of the selected split file. It is not an independent external-cohort evaluation command.
-
-The paper used 349 Gansu patients from Gansu Provincial Hospital for internal validation and a 350-patient eligible subset of the Scottish SurGen resource for external evaluation. External results were obtained by applying each of the ten fixed source models to the same external cohort without retraining. The scripts and assets needed to reproduce that complete external workflow are not present in this archive. This source release therefore does not establish numerical reproduction of the paper's results. Maintenance checks use a separate Python 3.12 / PyTorch 2.6 CPU environment; they do not certify a full GPU experiment or the suggested Python 3.10 installation.
-
 ## Attribution and license
 
 The local-clustering directory is adapted from [DeepCluster++](https://github.com/rathinaraja/DeepCluster), associated with *STARC-9: A Large-scale Dataset for Multi-Class Tissue Classification for CRC Histopathology*. Its original documentation and [license notice](TCAMIL/DeepCluster-main/License.md) are retained. `Encoders/Auto_encoder.py` and `Encoders/AECRCEncoder.py` were restored from upstream commit `531db15b8af7324c9fa787c871674103962dba88`; the adapter has path/device handling adjustments, while its network and numerical feature-processing operations are preserved. The bundled sample logs describe upstream demonstrations, not TCAMIL experiments. The adaptation uses local spectral clustering in place of the upstream workflow described in that README.
